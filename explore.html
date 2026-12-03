@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Explore Clarivo study resources across Science, Technology, and Mathematics and open them directly in the accessible reader.">
+  <title>Explore — Clarivo</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('clarivo_theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', saved || (prefersDark ? 'dark' : 'light'));
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-logo" aria-label="Clarivo Home">
+        Clarivo<span class="brand-dot" aria-hidden="true"></span>
+      </a>
+
+      <nav class="main-nav" id="main-nav" aria-label="Primary navigation">
+        <a href="features.html" class="nav-link">Features</a>
+        <a href="about.html" class="nav-link">About</a>
+        <a href="explore.html" class="nav-link active" aria-current="page">Explore</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Toggle dark mode" aria-pressed="false" title="Switch theme">
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+
+        <a href="reader.html" class="btn btn-primary btn-sm header-cta">
+          Open Reader <span aria-hidden="true">&rarr;</span>
+        </a>
+
+        <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="main-nav">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="page-hero">
+      <div class="container">
+        <span class="eyebrow-pill">
+          <span aria-hidden="true">&#10022;</span> Discover and Learn
+        </span>
+        <h1 class="page-title">Explore your learning.</h1>
+        <p class="page-lead">
+          Find study resources and make them easier to experience.
+        </p>
+
+        <form class="search-bar-form" id="explore-search-form" role="search">
+          <svg class="search-bar-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <label for="explore-search-input" class="sr-only">Search study material</label>
+          <input type="search" id="explore-search-input" class="search-bar-input" placeholder="Search study material..." autocomplete="off">
+          <button type="submit" class="btn btn-primary btn-sm">
+            Search <span aria-hidden="true">&rarr;</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <section class="section-padded" style="padding-top: 0;">
+      <div class="container">
+        <div class="subsection-heading">
+          <span>Browse categories</span>
+          <button type="button" class="filter-reset-btn" id="reset-category-btn" style="display: none;">Show all</button>
+        </div>
+
+        <div class="cards-grid-3">
+          <button type="button" class="info-card category-card" data-category="Science">
+            <div class="card-icon-box" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3L14.5 9.5L21 12L14.5 14.5L12 21L9.5 14.5L3 12L9.5 9.5L12 3Z"/></svg>
+            </div>
+            <h2 class="card-title">Science</h2>
+            <p class="card-desc">Explore science resources</p>
+          </button>
+
+          <button type="button" class="info-card category-card" data-category="Technology">
+            <div class="card-icon-box" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+            </div>
+            <h2 class="card-title">Technology</h2>
+            <p class="card-desc">Learn about technology</p>
+          </button>
+
+          <button type="button" class="info-card category-card" data-category="Mathematics">
+            <div class="card-icon-box" aria-hidden="true">&Sigma;</div>
+            <h2 class="card-title">Mathematics</h2>
+            <p class="card-desc">Discover maths material</p>
+          </button>
+        </div>
+
+        <h2 class="subsection-heading" id="resources-heading">Featured resources</h2>
+
+        <div class="cards-grid-3" id="explore-resources-grid">
+          <a href="reader.html?doc=intro-science" class="resource-card" data-category="Science" data-title="Introduction to Science">
+            <h3 class="resource-title">Introduction to Science</h3>
+            <span class="resource-meta">Study material &bull; Open resource &rarr;</span>
+          </a>
+
+          <a href="reader.html?doc=digital-learning" class="resource-card" data-category="Technology" data-title="Digital Learning Basics">
+            <h3 class="resource-title">Digital Learning Basics</h3>
+            <span class="resource-meta">Study material &bull; Open resource &rarr;</span>
+          </a>
+
+          <a href="reader.html?doc=math-essentials" class="resource-card" data-category="Mathematics" data-title="Mathematics Essentials">
+            <h3 class="resource-title">Mathematics Essentials</h3>
+            <span class="resource-meta">Study material &bull; Open resource &rarr;</span>
+          </a>
+
+          <a href="reader.html?doc=understanding-basics" class="resource-card" data-category="Technology" data-title="Understanding the Basics">
+            <h3 class="resource-title">Understanding the Basics</h3>
+            <span class="resource-meta">Chapter 01 &bull; Open resource &rarr;</span>
+          </a>
+        </div>
+
+        <div class="empty-state" id="explore-empty" style="display: none;">
+          No matching study materials found. Try another keyword or open your own PDF / notes in the <a href="reader.html" style="color: var(--accent); font-weight: 700;">Clarivo Reader</a>.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <span class="footer-brand">Clarivo</span>
+        <span class="footer-tagline">Making digital learning more accessible.</span>
+      </div>
+      <div class="footer-links">
+        <a href="features.html">Features</a>
+        <a href="about.html">About</a>
+        <a href="explore.html">Explore</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
