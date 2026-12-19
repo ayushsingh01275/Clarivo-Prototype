@@ -15,7 +15,7 @@
   // ==========================================================================
   const AI_SUMMARY_CONFIG = {
     endpoint: 'https://clarivo-ai-summary.ayush-singh01275.workers.dev/api/summarize',
-    timeoutMs: 45000,
+    timeoutMs: 120000,
     maxCharacters: 120000
   };
 
