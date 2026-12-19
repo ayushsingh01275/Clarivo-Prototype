@@ -17,7 +17,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=Lora:ital,wght@0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -26,7 +26,12 @@
   <header class="site-header">
     <div class="container header-inner">
       <a href="index.html" class="brand-logo" aria-label="Clarivo Home">
-        Clarivo<span class="brand-dot" aria-hidden="true"></span>
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a2 2 0 0 1 2 2v15a2 2 0 0 0-2-2H4.5A2.5 2.5 0 0 0 2 20.5v-15z"/>
+          <path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H14a2 2 0 0 0-2 2v15a2 2 0 0 1 2-2h5.5A2.5 2.5 0 0 1 22 20.5v-15z"/>
+          <path class="brand-mark-accent" d="M16.5 3v6.5l1.75-1.2 1.75 1.2V3" stroke="var(--color-accent)" stroke-width="1.75"/>
+        </svg>
+        Clarivo
       </a>
 
       <nav class="main-nav" id="main-nav" aria-label="Primary navigation">
@@ -38,8 +43,8 @@
 
       <div class="header-actions">
         <button type="button" class="theme-toggle" data-theme-toggle aria-label="Toggle dark mode" aria-pressed="false" title="Switch theme">
-          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         </button>
 
         <a href="reader.html" class="btn btn-primary btn-sm header-cta">
@@ -57,72 +62,65 @@
     <section class="hero-section">
       <div class="container hero-grid">
         <div>
-          <span class="eyebrow-pill">
-            <span aria-hidden="true">&#10022;</span> Learning Without Limits
-          </span>
+          <span class="editorial-kicker">Learning Without Limits</span>
           <h1 class="hero-title">
             Learning should adapt to <span class="hero-highlight">you.</span>
           </h1>
           <p class="hero-subtitle">
-            A more accessible way to read, understand and experience your study material.
+            A calmer, more accessible way to read, listen to, and understand your study material—on your own terms.
           </p>
           <div class="hero-cta-row">
             <a href="reader.html" class="btn btn-dark">
               Start Reading <span aria-hidden="true">&rarr;</span>
             </a>
+            <a href="explore.html" class="hero-secondary-link">
+              Browse study resources
+            </a>
           </div>
         </div>
 
-        <div class="hero-preview-wrap">
-          <div class="hero-halo" aria-hidden="true"></div>
-          <div class="preview-card" role="region" aria-label="Interactive Clarivo Reader Preview">
-            <div class="preview-sidebar">
-              <div class="preview-sparkle-box" aria-hidden="true">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/></svg>
-              </div>
-              <div class="preview-nav-list">
-                <span>Home</span>
-                <span>Library</span>
-                <span>Settings</span>
-              </div>
-            </div>
-
-            <div class="preview-main">
-              <div class="preview-toolbar">
-                <a href="reader.html" class="preview-toolbar-btn" title="Adjust font size" aria-label="Open Reader typography settings">Aa</a>
-                <button type="button" class="preview-toolbar-btn" data-theme-toggle title="Toggle dark or light theme" aria-label="Preview dark or light theme">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <!-- Editorial Reading Specimen -->
+        <div class="folio-frame" role="region" aria-label="Interactive Clarivo Reader Preview">
+          <div class="folio-page">
+            <div class="folio-topbar">
+              <span class="folio-label">Reader Specimen</span>
+              <div class="folio-toolbar">
+                <a href="reader.html" class="folio-tool-btn" title="Adjust font size" aria-label="Open Reader typography settings">Aa</a>
+                <button type="button" class="folio-tool-btn" data-theme-toggle title="Toggle dark or light theme" aria-label="Preview dark or light theme">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
                 </button>
-                <button type="button" class="preview-toolbar-btn" id="preview-speak-btn" title="Hear sample audio" aria-label="Play sample text-to-speech preview">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                <button type="button" class="folio-tool-btn" id="preview-speak-btn" title="Hear sample audio" aria-label="Play sample text-to-speech preview">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
                 </button>
-                <a href="reader.html" class="preview-toolbar-btn" title="Open full reader" aria-label="Open full reader">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                <a href="reader.html" class="folio-tool-btn" title="Open full reader" aria-label="Open full reader">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
                 </a>
               </div>
-
-              <h2 class="preview-heading">Read. Listen. Learn.</h2>
-              <div class="skeleton-lines" aria-hidden="true">
-                <div class="skeleton-line" style="width: 96%;"></div>
-                <div class="skeleton-line" style="width: 90%;"></div>
-                <div class="skeleton-line" style="width: 94%;"></div>
-                <div class="skeleton-line" style="width: 82%;"></div>
-                <div class="skeleton-line" style="width: 92%;"></div>
-                <div class="skeleton-line" style="width: 78%;"></div>
-              </div>
             </div>
 
-            <div class="preview-popover" aria-label="Quick accessibility highlights">
-              <div class="popover-row">
-                <span class="popover-aa" aria-hidden="true">Aa</span>
+            <div class="folio-body">
+              <div class="folio-bookmark" aria-hidden="true"></div>
+              <p class="folio-chapter">Chapter 01 &bull; Reading Space</p>
+              <h2 class="folio-heading">Read. Listen. Learn.</h2>
+              <p class="folio-excerpt">
+                Every learner processes text differently. Clarivo lets you adjust font size, line spacing, and contrast—or listen aloud—so study material meets you comfortably.
+              </p>
+              <p class="folio-excerpt">
+                Bring your own PDFs, text files, pasted notes, or handwritten pages with built-in OCR.
+              </p>
+            </div>
+
+            <div class="folio-footer-strip" aria-label="Quick accessibility highlights">
+              <div class="folio-spec-item">
+                <span aria-hidden="true" style="font-weight: 700;">Aa</span>
                 <span>Font Size</span>
               </div>
-              <div class="popover-row">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              <div class="folio-spec-item">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                 <span>Text-to-Speech</span>
               </div>
-              <div class="popover-row">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></svg>
+              <div class="folio-spec-item">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></svg>
                 <span>Contrast</span>
               </div>
             </div>
@@ -131,38 +129,44 @@
       </div>
     </section>
 
-    <section class="section-padded">
+    <section class="section-tonal">
       <div class="container">
-        <div class="section-header-center">
-          <span class="eyebrow-pill">
-            <span aria-hidden="true">&#10022;</span> Designed Around You
-          </span>
-          <h2 class="section-title">A better way to learn.</h2>
+        <div class="section-header-split">
+          <div>
+            <span class="editorial-kicker">Designed Around You</span>
+            <h2 class="section-title">A better way to learn.</h2>
+          </div>
+          <p class="section-note">
+            Thoughtful reading controls, calm visual contrast, and audio support arranged without clutter.
+          </p>
         </div>
 
-        <div class="cards-grid-3">
-          <article class="info-card">
-            <div class="card-icon-box" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>
+        <div class="editorial-pillars">
+          <article class="pillar-item">
+            <div class="pillar-num">
+              <span>01</span>
+              <svg class="pillar-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>
             </div>
-            <h3 class="card-title">Personalized Reading</h3>
-            <p class="card-desc">Customize text size, spacing and reading layout to match your comfort.</p>
+            <h3 class="pillar-title">Personalized Reading</h3>
+            <p class="pillar-desc">Customize text size, spacing and reading layout to match your comfort.</p>
           </article>
 
-          <article class="info-card">
-            <div class="card-icon-box" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <article class="pillar-item">
+            <div class="pillar-num">
+              <span>02</span>
+              <svg class="pillar-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
             </div>
-            <h3 class="card-title">Listen &amp; Learn</h3>
-            <p class="card-desc">Listen to your study material, uploaded PDFs, or notes with text-to-speech.</p>
+            <h3 class="pillar-title">Listen &amp; Learn</h3>
+            <p class="pillar-desc">Listen to your study material, uploaded PDFs, or notes with text-to-speech.</p>
           </article>
 
-          <article class="info-card">
-            <div class="card-icon-box" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2" transform="rotate(45 12 12)"/></svg>
+          <article class="pillar-item">
+            <div class="pillar-num">
+              <span>03</span>
+              <svg class="pillar-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></svg>
             </div>
-            <h3 class="card-title">Accessible by Design</h3>
-            <p class="card-desc">Choose light, dark, or high-contrast reading themes that suit your eyes.</p>
+            <h3 class="pillar-title">Accessible by Design</h3>
+            <p class="pillar-desc">Choose light, dark, or high-contrast reading themes that suit your eyes.</p>
           </article>
         </div>
       </div>
