@@ -7,6 +7,18 @@
    ========================================================================== */
 
 (function () {
+  // ==========================================================================
+  // AI SUMMARY BACKEND CONFIGURATION (Cloudflare Worker + Gemini API)
+  // Replace the placeholder endpoint URL below with your deployed Cloudflare Worker URL.
+  // Expected POST JSON: { "text": "...", "style": "simple | academic | exam", "length": "short | medium | detailed" }
+  // Expected 200 JSON:  { "summary": "..." }
+  // ==========================================================================
+  const AI_SUMMARY_CONFIG = {
+    endpoint: 'https://clarivo-ai-summary.ayush-singh01275.workers.dev/api/summarize',
+    timeoutMs: 45000,
+    maxCharacters: 120000
+  };
+
   const SETTINGS_KEY = 'clarivo_reader_settings';
   const LIBRARY_KEY = 'clarivo_user_library';
   const ACTIVE_DOC_KEY = 'clarivo_active_doc';
@@ -152,8 +164,16 @@
   // TTS State
   let ttsActive = false;
   let ttsSpeaking = false;
+  let ttsTarget = 'reader';
   let ttsQueue = [];
   let ttsIndex = 0;
+
+  // AI Summary State
+  let activeWorkspaceMode = 'read';
+  let summaryStyle = 'simple';
+  let summaryLength = 'medium';
+  let lastSummaryRaw = '';
+  let summaryAbortController = null;
 
   function loadSettings() {
     try {
@@ -231,6 +251,7 @@
   const prevPageBtn = document.getElementById('prev-page-btn');
   const nextPageBtn = document.getElementById('next-page-btn');
   const pageIndicatorEl = document.getElementById('page-indicator');
+  const summaryOutputEl = document.getElementById('summary-output');
 
   function updateEmptyStates() {
     if (titleEl) {
@@ -300,9 +321,15 @@
     ensureEditableCustomDoc();
     currentDoc.title = (titleEl.textContent || '').trim() || 'Untitled Notes';
     currentDoc.pages[currentPageIdx] = serializeContentBlocks();
+    currentDoc.extractionWarning = '';
     saveUserDocs();
     updateEmptyStates();
     setEditorStatus('Saved');
+    if (lastSummaryRaw) {
+      resetSummaryDisplayForNewDoc();
+    } else {
+      updateSummaryDocumentHeader();
+    }
   }
 
   function updateActiveFocusParagraph() {
@@ -335,6 +362,7 @@
     range.collapse(true);
     sel.removeAllRanges();
     sel.addRange(range);
+    syncEditsFromDOM();
   }
 
   function renderCurrentPage() {
@@ -399,10 +427,12 @@
     stopSpeech();
     if (currentDoc && currentDoc.isCustom && currentDoc.chapter === 'Scratchpad') {
       currentDoc.title = '';
+      currentDoc.extractionWarning = '';
       currentDoc.pages = [[{ type: 'p', text: '' }]];
       currentPageIdx = 0;
       saveUserDocs();
       renderCurrentPage();
+      resetSummaryDisplayForNewDoc();
     } else {
       const blankDoc = {
         id: 'user-' + Date.now(),
@@ -430,17 +460,20 @@
       localStorage.setItem(ACTIVE_DOC_KEY, found.id);
     } catch (e) {}
     renderCurrentPage();
+    resetSummaryDisplayForNewDoc();
   }
 
   function applySettingsToUI() {
     if (!contentEl) return;
 
-    contentEl.style.fontSize = settings.fontSize + 'px';
-    contentEl.style.lineHeight = String(settings.lineHeight);
-    contentEl.style.letterSpacing = settings.letterSpacing + 'px';
-
-    contentEl.classList.remove('font-sans', 'font-serif', 'font-dyslexic');
-    contentEl.classList.add('font-' + settings.fontFamily);
+    [contentEl, summaryOutputEl].forEach((el) => {
+      if (!el) return;
+      el.style.fontSize = settings.fontSize + 'px';
+      el.style.lineHeight = String(settings.lineHeight);
+      el.style.letterSpacing = settings.letterSpacing + 'px';
+      el.classList.remove('font-sans', 'font-serif', 'font-dyslexic');
+      el.classList.add('font-' + settings.fontFamily);
+    });
 
     document.getElementById('font-size-val').textContent = settings.fontSize + 'px';
     document.getElementById('line-height-val').textContent = settings.lineHeight.toFixed(2);
@@ -497,8 +530,10 @@
   }
 
   function clearSpeechHighlight() {
-    if (!contentEl) return;
-    contentEl.querySelectorAll('.tts-active-block').forEach((el) => el.classList.remove('tts-active-block'));
+    [contentEl, summaryOutputEl].forEach((container) => {
+      if (!container) return;
+      container.querySelectorAll('.tts-active-block').forEach((el) => el.classList.remove('tts-active-block'));
+    });
   }
 
   function stopSpeech() {
@@ -511,6 +546,8 @@
     clearSpeechHighlight();
     const playBtn = document.getElementById('tts-play-btn');
     if (playBtn) playBtn.textContent = 'Play';
+    const summaryTtsBtn = document.getElementById('tts-summary-btn');
+    if (summaryTtsBtn) summaryTtsBtn.textContent = 'Read summary aloud';
   }
 
   function speakNextBlock() {
@@ -547,36 +584,53 @@
     window.speechSynthesis.speak(utterance);
   }
 
-  function toggleSpeechPlay() {
+  function startSpeechForContainer(container, targetMode) {
     if (!('speechSynthesis' in window)) {
       alert('Text-to-Speech is not supported in this browser.');
       return;
     }
 
-    const playBtn = document.getElementById('tts-play-btn');
-    if (ttsSpeaking) {
+    if (ttsSpeaking && ttsTarget === targetMode) {
       stopSpeech();
       return;
     }
 
-    const nodes = Array.from(contentEl.querySelectorAll('p, h3, li'));
-    ttsQueue = nodes
+    if (!container) return;
+    const nodes = Array.from(container.querySelectorAll('h2, h3, p, li'));
+    const nextQueue = nodes
       .map((el) => ({ el, text: el.textContent.trim() }))
       .filter((item) => item.text.length > 0);
 
-    if (ttsQueue.length === 0) return;
+    if (nextQueue.length === 0) return;
 
-    window.speechSynthesis.cancel();
+    stopSpeech();
+    ttsTarget = targetMode;
+    ttsQueue = nextQueue;
     ttsSpeaking = true;
     ttsIndex = 0;
-    if (playBtn) playBtn.textContent = 'Pause / Stop';
+
+    if (targetMode === 'summary') {
+      const summaryTtsBtn = document.getElementById('tts-summary-btn');
+      if (summaryTtsBtn) summaryTtsBtn.textContent = 'Stop reading';
+    } else {
+      const playBtn = document.getElementById('tts-play-btn');
+      if (playBtn) playBtn.textContent = 'Pause / Stop';
+    }
     speakNextBlock();
+  }
+
+  function toggleSpeechPlay() {
+    const targetContainer = activeWorkspaceMode === 'summary' && summaryOutputEl && summaryOutputEl.textContent.trim()
+      ? summaryOutputEl
+      : contentEl;
+    const targetMode = targetContainer === summaryOutputEl ? 'summary' : 'reader';
+    startSpeechForContainer(targetContainer, targetMode);
   }
 
   // ==========================================================================
   // Library Rendering & Adding Custom Documents
   // ==========================================================================
-  function saveAndOpenCustomDoc(title, rawText, sourceLabel) {
+  function saveAndOpenCustomDoc(title, rawText, sourceLabel, extractionWarning) {
     const cleanTitle = (title || '').trim() || 'Untitled Study Material';
     const doc = {
       id: 'user-' + Date.now(),
@@ -584,6 +638,7 @@
       title: cleanTitle,
       category: 'Personal',
       isCustom: true,
+      extractionWarning: extractionWarning || '',
       pages: chunkPlainTextIntoPages(rawText)
     };
     userDocs.unshift(doc);
@@ -670,6 +725,9 @@
       if (ext === 'txt' || ext === 'md' || file.type === 'text/plain') {
         progressLabel.textContent = 'Reading text file...';
         const text = await file.text();
+        if (!text || !text.trim()) {
+          throw new Error('This text file is empty and contains no readable text.');
+        }
         progressFill.style.width = '100%';
         saveAndOpenCustomDoc(baseName, text, 'Uploaded Text');
         return;
@@ -719,7 +777,14 @@
               }
             }
           });
-          saveAndOpenCustomDoc(baseName, result.data.text || 'No text recognized.', 'Scanned PDF (OCR)');
+          const ocrText = (result.data && result.data.text ? result.data.text : '').trim();
+          if (ocrText.length < 15) {
+            throw new Error('OCR could not extract readable text from this scanned PDF. Try a clearer scan or upload an image in Handwritten Notes (OCR).');
+          }
+          const partialWarning = pdf.numPages > 1
+            ? `Scanned PDF detected: OCR extracted text from page 1 of ${pdf.numPages}. Review the text before summarizing.`
+            : '';
+          saveAndOpenCustomDoc(baseName, ocrText, 'Scanned PDF (OCR)', partialWarning);
         }
         return;
       }
@@ -812,16 +877,415 @@
         }
       });
 
-      progressFill.style.width = '100%';
-      statusText.textContent = 'OCR complete — review or edit below before opening.';
-      outputText.value = (result.data && result.data.text ? result.data.text : '').trim() ||
-        'No readable text detected. Try a clearer, well-lit photo of your notes.';
+      const extracted = (result.data && result.data.text ? result.data.text : '').trim();
+      const ocrOpenBtn = document.getElementById('ocr-open-btn');
+      if (extracted.length < 10) {
+        progressFill.style.width = '100%';
+        statusText.textContent = 'OCR could not extract clear text. Try a brighter, sharper photo or type/edit below.';
+        outputText.value = extracted;
+        if (ocrOpenBtn) ocrOpenBtn.dataset.ocrWarning = 'OCR extraction produced very little readable text. Please review or edit the text before summarizing.';
+      } else {
+        progressFill.style.width = '100%';
+        statusText.textContent = 'OCR complete — review or edit below before opening.';
+        outputText.value = extracted;
+        if (ocrOpenBtn) ocrOpenBtn.dataset.ocrWarning = '';
+      }
       resultWrap.style.display = 'block';
     } catch (err) {
       statusText.textContent = err.message || 'OCR processing failed.';
     } finally {
       URL.revokeObjectURL(imageUrl);
     }
+  }
+
+  // ==========================================================================
+  // AI Summary Mode (Frontend Contract for Cloudflare Worker + Gemini API)
+  // ==========================================================================
+  const SUMMARY_STYLE_HINTS = {
+    simple: 'Explains the material in clear, beginner-friendly language.',
+    academic: 'Preserves technical terminology with formal, structured explanations.',
+    exam: 'Highlights key concepts, definitions, formulas, and points for revision.'
+  };
+
+  const SUMMARY_STYLE_LABELS = {
+    simple: 'Simple English',
+    academic: 'Academic',
+    exam: 'Exam-focused'
+  };
+
+  const SUMMARY_LENGTH_LABELS = {
+    short: 'Short',
+    medium: 'Medium',
+    detailed: 'Detailed'
+  };
+
+  function isSummaryEndpointConfigured() {
+    const url = (AI_SUMMARY_CONFIG.endpoint || '').trim();
+    if (!url || url.includes('YOUR-WORKER-URL')) return false;
+    return /^https?:\/\/.+/i.test(url);
+  }
+
+  function getFullDocumentText() {
+    if (!currentDoc) return '';
+    const pageTexts = currentDoc.pages.map((pageBlocks, idx) => {
+      const blocks = idx === currentPageIdx && contentEl ? serializeContentBlocks() : pageBlocks;
+      return (blocks || [])
+        .map((block) => {
+          if (block.type === 'ul') {
+            return (block.items || []).map((item) => `- ${item}`).join('\n');
+          }
+          return block.text || '';
+        })
+        .filter((line) => line.trim().length > 0)
+        .join('\n\n');
+    });
+
+    const combined = pageTexts.filter(Boolean).join('\n\n').trim();
+    if (
+      combined === 'No readable text found in this document.' ||
+      combined === 'No text recognized.' ||
+      combined === 'No readable text detected. Try a clearer, well-lit photo of your notes.'
+    ) {
+      return '';
+    }
+    return combined;
+  }
+
+  function updateSummaryDocumentHeader() {
+    const docTitleEl = document.getElementById('summary-doc-title');
+    const docMetaEl = document.getElementById('summary-doc-meta');
+    const noticeEl = document.getElementById('summary-notice');
+    const generateBtn = document.getElementById('generate-summary-btn');
+    const regenerateBtn = document.getElementById('regenerate-summary-btn');
+    if (!docTitleEl || !docMetaEl || !noticeEl || !currentDoc) return;
+
+    const fullText = getFullDocumentText();
+    const wordCount = fullText ? fullText.split(/\s+/).filter(Boolean).length : 0;
+    const charCount = fullText.length;
+    const pageCount = currentDoc.pages.length;
+    const sourceLabel = currentDoc.chapter || 'Reader Content';
+
+    const hasValidContent = Boolean(fullText && charCount >= 20);
+    const withinLimit = charCount <= AI_SUMMARY_CONFIG.maxCharacters;
+    const isLoading = Boolean(summaryAbortController);
+    const canSummarize = hasValidContent && withinLimit && !isLoading;
+
+    if (generateBtn) {
+      generateBtn.disabled = !canSummarize;
+      generateBtn.setAttribute('aria-disabled', String(!canSummarize));
+    }
+    if (regenerateBtn) {
+      regenerateBtn.disabled = !canSummarize;
+      regenerateBtn.setAttribute('aria-disabled', String(!canSummarize));
+    }
+
+    docTitleEl.textContent = (titleEl && titleEl.textContent.trim()) || currentDoc.title || 'Untitled Notes';
+    docMetaEl.textContent = `${sourceLabel} • ${pageCount} page${pageCount === 1 ? '' : 's'} • ${wordCount.toLocaleString()} words • ${charCount.toLocaleString()} characters`;
+
+    const notices = [];
+    if (!isSummaryEndpointConfigured()) {
+      notices.push('AI Summary is not connected yet. Add your Cloudflare Worker URL in AI_SUMMARY_CONFIG.endpoint inside reader.js to enable live summaries.');
+    }
+    if (currentDoc.extractionWarning) {
+      notices.push(currentDoc.extractionWarning);
+    }
+    if (!hasValidContent) {
+      notices.push('Reader has no readable content yet. Type directly in the Reader, paste text, or upload a PDF, TXT, or handwritten note (OCR) to enable AI Summary.');
+    } else if (!withinLimit) {
+      notices.push(`This content (${charCount.toLocaleString()} characters) exceeds the configured limit of ${AI_SUMMARY_CONFIG.maxCharacters.toLocaleString()} characters and will not be silently truncated.`);
+    }
+
+    if (notices.length > 0) {
+      noticeEl.textContent = notices.join(' ');
+      noticeEl.hidden = false;
+    } else {
+      noticeEl.textContent = '';
+      noticeEl.hidden = true;
+    }
+  }
+
+  function setSummaryUIState(state, errorMessage) {
+    const loadingEl = document.getElementById('summary-loading');
+    const errorEl = document.getElementById('summary-error');
+    const errorTextEl = document.getElementById('summary-error-text');
+    const resultCardEl = document.getElementById('summary-result-card');
+    const generateBtn = document.getElementById('generate-summary-btn');
+    const regenerateBtn = document.getElementById('regenerate-summary-btn');
+
+    if (loadingEl) loadingEl.hidden = state !== 'loading';
+    if (errorEl) errorEl.hidden = state !== 'error';
+    if (resultCardEl) resultCardEl.hidden = state !== 'success';
+
+    if (state === 'loading') {
+      if (generateBtn) generateBtn.disabled = true;
+      if (regenerateBtn) regenerateBtn.disabled = true;
+    }
+
+    if (state === 'error' && errorTextEl) {
+      errorTextEl.textContent = errorMessage || 'An unexpected error occurred while generating the summary.';
+    }
+  }
+
+  function resetSummaryDisplayForNewDoc() {
+    if (summaryAbortController) {
+      summaryAbortController.abort();
+      summaryAbortController = null;
+    }
+    lastSummaryRaw = '';
+    if (summaryOutputEl) summaryOutputEl.innerHTML = '';
+    setSummaryUIState('idle');
+    updateSummaryDocumentHeader();
+  }
+
+  function appendInlineSummaryNodes(parent, text) {
+    const pattern = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+    let lastIndex = 0;
+    let match;
+
+    while ((match = pattern.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        parent.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+      }
+      const token = match[0];
+      if (token.startsWith('**') && token.endsWith('**')) {
+        const strong = document.createElement('strong');
+        strong.className = 'summary-term';
+        strong.textContent = token.slice(2, -2);
+        parent.appendChild(strong);
+      } else if (token.startsWith('`') && token.endsWith('`')) {
+        const code = document.createElement('code');
+        code.textContent = token.slice(1, -1);
+        parent.appendChild(code);
+      }
+      lastIndex = pattern.lastIndex;
+    }
+
+    if (lastIndex < text.length) {
+      parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+    }
+  }
+
+  function renderFormattedSummary(rawSummary) {
+    if (!summaryOutputEl) return;
+    summaryOutputEl.innerHTML = '';
+
+    const lines = rawSummary.replace(/\r\n/g, '\n').split('\n');
+    let listEl = null;
+    let listTag = null;
+    let paragraphBuffer = [];
+
+    const flushParagraph = () => {
+      if (paragraphBuffer.length === 0) return;
+      const p = document.createElement('p');
+      appendInlineSummaryNodes(p, paragraphBuffer.join(' '));
+      summaryOutputEl.appendChild(p);
+      paragraphBuffer = [];
+    };
+
+    const flushList = () => {
+      if (listEl) {
+        summaryOutputEl.appendChild(listEl);
+        listEl = null;
+        listTag = null;
+      }
+    };
+
+    lines.forEach((rawLine) => {
+      const line = rawLine.trim();
+      if (!line) {
+        flushParagraph();
+        flushList();
+        return;
+      }
+
+      const headingMatch = line.match(/^(#{1,3})\s+(.+)$/);
+      const boldHeadingMatch = line.match(/^\*\*([^*]{2,80})\*\*:?$/);
+      const bulletMatch = line.match(/^[-*•]\s+(.+)$/);
+      const orderedMatch = line.match(/^\d+[.)]\s+(.+)$/);
+
+      if (headingMatch) {
+        flushParagraph();
+        flushList();
+        const tag = headingMatch[1].length <= 2 ? 'h2' : 'h3';
+        const h = document.createElement(tag);
+        h.textContent = headingMatch[2].replace(/\*\*/g, '').trim();
+        summaryOutputEl.appendChild(h);
+      } else if (boldHeadingMatch) {
+        flushParagraph();
+        flushList();
+        const h3 = document.createElement('h3');
+        h3.textContent = boldHeadingMatch[1].trim();
+        summaryOutputEl.appendChild(h3);
+      } else if (bulletMatch) {
+        flushParagraph();
+        if (listTag !== 'ul') {
+          flushList();
+          listEl = document.createElement('ul');
+          listTag = 'ul';
+        }
+        const li = document.createElement('li');
+        appendInlineSummaryNodes(li, bulletMatch[1].trim());
+        listEl.appendChild(li);
+      } else if (orderedMatch) {
+        flushParagraph();
+        if (listTag !== 'ol') {
+          flushList();
+          listEl = document.createElement('ol');
+          listTag = 'ol';
+        }
+        const li = document.createElement('li');
+        appendInlineSummaryNodes(li, orderedMatch[1].trim());
+        listEl.appendChild(li);
+      } else {
+        flushList();
+        paragraphBuffer.push(line);
+      }
+    });
+
+    flushParagraph();
+    flushList();
+
+    if (!summaryOutputEl.textContent.trim()) {
+      const p = document.createElement('p');
+      p.textContent = rawSummary.trim();
+      summaryOutputEl.appendChild(p);
+    }
+  }
+
+  async function generateAISummary() {
+    stopSpeech();
+    updateSummaryDocumentHeader();
+
+    const fullText = getFullDocumentText();
+    if (!fullText || fullText.length < 20) {
+      setSummaryUIState('error', 'There is not enough readable text to summarize. Upload a PDF or TXT file, paste text, or run OCR first.');
+      return;
+    }
+
+    if (fullText.length > AI_SUMMARY_CONFIG.maxCharacters) {
+      setSummaryUIState(
+        'error',
+        `Document text (${fullText.length.toLocaleString()} characters) exceeds the maximum configured payload (${AI_SUMMARY_CONFIG.maxCharacters.toLocaleString()} characters). Split the document into smaller sections rather than generating an incomplete summary.`
+      );
+      return;
+    }
+
+    if (!isSummaryEndpointConfigured()) {
+      setSummaryUIState(
+        'error',
+        'AI Summary is not connected yet. Replace AI_SUMMARY_CONFIG.endpoint in reader.js with your deployed Cloudflare Worker URL (/api/summarize).'
+      );
+      return;
+    }
+
+    if (summaryAbortController) {
+      summaryAbortController.abort();
+    }
+    summaryAbortController = new AbortController();
+    const timeoutId = setTimeout(() => {
+      if (summaryAbortController) summaryAbortController.abort('timeout');
+    }, AI_SUMMARY_CONFIG.timeoutMs);
+
+    const loadingDesc = document.getElementById('summary-loading-desc');
+    if (loadingDesc) {
+      loadingDesc.textContent = `Requesting ${SUMMARY_STYLE_LABELS[summaryStyle]} (${SUMMARY_LENGTH_LABELS[summaryLength]}) summary…`;
+    }
+    setSummaryUIState('loading');
+
+    try {
+      const response = await fetch(AI_SUMMARY_CONFIG.endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          text: fullText,
+          style: summaryStyle,
+          length: summaryLength
+        }),
+        signal: summaryAbortController.signal
+      });
+
+      let payload = null;
+      try {
+        payload = await response.json();
+      } catch (parseErr) {
+        payload = null;
+      }
+
+      if (!response.ok) {
+        const serverMsg = payload && (payload.error || payload.message);
+        throw new Error(serverMsg || `The summarization service returned an error (HTTP ${response.status}).`);
+      }
+
+      if (!payload || typeof payload.summary !== 'string' || !payload.summary.trim()) {
+        throw new Error('The summarization service returned an invalid or empty response.');
+      }
+
+      lastSummaryRaw = payload.summary.trim();
+      renderFormattedSummary(lastSummaryRaw);
+      applySettingsToUI();
+
+      const resultMetaEl = document.getElementById('summary-result-meta');
+      if (resultMetaEl) {
+        resultMetaEl.textContent = `${SUMMARY_STYLE_LABELS[summaryStyle]} • ${SUMMARY_LENGTH_LABELS[summaryLength]} • ${(titleEl && titleEl.textContent.trim()) || currentDoc.title || 'Untitled'}`;
+      }
+
+      setSummaryUIState('success');
+      if (summaryOutputEl) summaryOutputEl.focus();
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        if (summaryAbortController && summaryAbortController.signal.reason === 'timeout') {
+          setSummaryUIState('error', 'The request timed out before the server finished summarizing. Please try again.');
+        } else {
+          setSummaryUIState('idle');
+        }
+      } else {
+        setSummaryUIState('error', (err && err.message) || 'Network error while reaching the summarization service.');
+      }
+    } finally {
+      clearTimeout(timeoutId);
+      summaryAbortController = null;
+      updateSummaryDocumentHeader();
+    }
+  }
+
+  function switchWorkspaceMode(mode) {
+    activeWorkspaceMode = mode === 'summary' ? 'summary' : 'read';
+    stopSpeech();
+
+    const readPanel = document.getElementById('read-mode-panel');
+    const summaryPanel = document.getElementById('ai-summary-section');
+    const readTab = document.getElementById('mode-read-btn');
+    const summaryTab = document.getElementById('mode-summary-btn');
+    const sideSummaryBtn = document.getElementById('open-summary-side');
+
+    const isSummary = activeWorkspaceMode === 'summary';
+    if (readPanel) readPanel.hidden = isSummary;
+    if (summaryPanel) summaryPanel.hidden = !isSummary;
+
+    if (readTab) {
+      readTab.classList.toggle('active', !isSummary);
+      readTab.setAttribute('aria-selected', String(!isSummary));
+    }
+    if (summaryTab) {
+      summaryTab.classList.toggle('active', isSummary);
+      summaryTab.setAttribute('aria-selected', String(isSummary));
+    }
+    if (sideSummaryBtn) {
+      sideSummaryBtn.classList.toggle('active', isSummary);
+    }
+
+    if (isSummary) {
+      updateSummaryDocumentHeader();
+    }
+  }
+
+  function openAddMaterialModalOnTab(tabId) {
+    window.ClarivoModal.open('add-material-modal');
+    if (!tabId) return;
+    const targetBtn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+    if (targetBtn) targetBtn.click();
   }
 
   // ==========================================================================
@@ -983,9 +1447,84 @@
     });
 
     // Left menu & Topbar triggers
-    const openAdd = () => window.ClarivoModal.open('add-material-modal');
+    const openAdd = () => openAddMaterialModalOnTab();
     document.getElementById('open-add-modal-top').addEventListener('click', openAdd);
     document.getElementById('open-add-modal-side').addEventListener('click', openAdd);
+
+    document.getElementById('open-summary-top').addEventListener('click', () => switchWorkspaceMode('summary'));
+    document.getElementById('open-summary-side').addEventListener('click', () => switchWorkspaceMode('summary'));
+    document.getElementById('mode-read-btn').addEventListener('click', () => switchWorkspaceMode('read'));
+    document.getElementById('mode-summary-btn').addEventListener('click', () => switchWorkspaceMode('summary'));
+
+    const summaryUploadBtn = document.getElementById('summary-upload-btn');
+    if (summaryUploadBtn) {
+      summaryUploadBtn.addEventListener('click', () => openAddMaterialModalOnTab('tab-paste'));
+    }
+
+    // AI Summary style & length selectors
+    const styleHintEl = document.getElementById('summary-style-hint');
+    document.querySelectorAll('.summary-option-btn[data-summary-style]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        summaryStyle = btn.getAttribute('data-summary-style');
+        document.querySelectorAll('.summary-option-btn[data-summary-style]').forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-checked', String(active));
+        });
+        if (styleHintEl && SUMMARY_STYLE_HINTS[summaryStyle]) {
+          styleHintEl.textContent = SUMMARY_STYLE_HINTS[summaryStyle];
+        }
+      });
+    });
+
+    document.querySelectorAll('.summary-option-btn[data-summary-length]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        summaryLength = btn.getAttribute('data-summary-length');
+        document.querySelectorAll('.summary-option-btn[data-summary-length]').forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-checked', String(active));
+        });
+      });
+    });
+
+    document.getElementById('generate-summary-btn').addEventListener('click', generateAISummary);
+    document.getElementById('retry-summary-btn').addEventListener('click', generateAISummary);
+    document.getElementById('regenerate-summary-btn').addEventListener('click', generateAISummary);
+
+    document.getElementById('cancel-summary-btn').addEventListener('click', () => {
+      if (summaryAbortController) {
+        summaryAbortController.abort('user');
+      }
+    });
+
+    const copySummaryBtn = document.getElementById('copy-summary-btn');
+    copySummaryBtn.addEventListener('click', async () => {
+      const textToCopy = (summaryOutputEl && summaryOutputEl.innerText ? summaryOutputEl.innerText : lastSummaryRaw).trim();
+      if (!textToCopy) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(textToCopy);
+        } else {
+          const temp = document.createElement('textarea');
+          temp.value = textToCopy;
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand('copy');
+          document.body.removeChild(temp);
+        }
+        copySummaryBtn.textContent = 'Copied!';
+        setTimeout(() => {
+          copySummaryBtn.textContent = 'Copy summary';
+        }, 2000);
+      } catch (err) {
+        alert('Could not copy automatically. Please select and copy the summary text manually.');
+      }
+    });
+
+    document.getElementById('tts-summary-btn').addEventListener('click', () => {
+      startSpeechForContainer(summaryOutputEl, 'summary');
+    });
 
     const openLib = () => {
       renderLibraryModal();
@@ -1074,10 +1613,15 @@
     setupDropzone('ocr-dropzone', 'ocr-file-input', handleHandwrittenOCR);
 
     document.getElementById('ocr-open-btn').addEventListener('click', () => {
+      const btn = document.getElementById('ocr-open-btn');
       const title = document.getElementById('ocr-title').value;
       const text = document.getElementById('ocr-output-text').value;
-      if (!text.trim()) return;
-      saveAndOpenCustomDoc(title || 'Handwritten Notes', text, 'Handwritten OCR');
+      if (!text.trim()) {
+        alert('Please wait for OCR or enter some text before opening.');
+        return;
+      }
+      const warning = btn && btn.dataset.ocrWarning ? btn.dataset.ocrWarning : '';
+      saveAndOpenCustomDoc(title || 'Handwritten Notes', text, 'Handwritten OCR', warning);
     });
   });
 })();
